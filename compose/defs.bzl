@@ -1111,7 +1111,9 @@ def docker_compose_run(
       service: service definition to base the one-off container on.
       command: command + args to run; if empty, uses the service's
                default entrypoint+command.
-      user / workdir / env: as for `docker_compose_exec`.
+      user: user to run as, as for `docker_compose_exec`.
+      workdir: working directory, as for `docker_compose_exec`.
+      env: environment variables, as for `docker_compose_exec`.
       rm: if True (default), pass `--rm`.
       detach: if True, pass `--detach`.
       no_tty: if True, pass `-T`.
