@@ -201,6 +201,13 @@ jobs:
               sed 's/^/- /' "$evidence/missing.txt"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve generated Bazel documentation
+        if: ${{ !cancelled() && env.EVIDENCE_DIR != '' }}
+        shell: bash
+        run: |
+          if [[ -f bazel-bin/docs/defs.md.generated ]]; then
+            cp -- bazel-bin/docs/defs.md.generated "$EVIDENCE_DIR/defs.md.generated"
+          fi
       - name: Upload Bazel evidence
         if: ${{ !cancelled() && env.EVIDENCE_DIR != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
