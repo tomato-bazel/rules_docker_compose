@@ -92,9 +92,7 @@ jobs:
           build-args: |
             --jobs=2
             //...
-          test-args: |
-            --jobs=2
-            //...
+          test-args: "//..."
       - name: Record artifact hashes and missing paths
         if: ${{ !cancelled() }}
         env:
