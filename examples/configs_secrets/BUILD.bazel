@@ -14,7 +14,10 @@ load(
 # (immutable, project-scoped, mountable into multiple services from a
 # single source) are now first-class.
 
-docker_compose_network(name = "appnet", driver = "bridge")
+docker_compose_network(
+    name = "appnet",
+    driver = "bridge",
+)
 
 # Top-level config — file-backed. Referenced by `app` via the
 # schema-derived `configs = ["prometheus"]` list.
@@ -38,19 +41,19 @@ docker_compose_secret(
 
 docker_compose_service(
     name = "app",
-    image = "nginx:1.27",
     configs = ["prometheus"],
+    image = "nginx:1.27",
+    networks = ["appnet"],
     secrets = [
         "api_key",
         "session_key",
     ],
-    networks = ["appnet"],
 )
 
 docker_compose(
     name = "stack",
-    project_name = "configs_secrets",
     out = "compose.yaml",
+    project_name = "configs_secrets",
     deps = [
         ":api_key",
         ":app",

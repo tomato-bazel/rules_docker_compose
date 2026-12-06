@@ -171,4 +171,10 @@ jobs:
           curl -fsSL -o /usr/local/bin/buildifier \
             https://github.com/bazelbuild/buildtools/releases/download/v7.3.1/buildifier-linux-amd64
           chmod +x /usr/local/bin/buildifier
-      - run: buildifier --mode=check --lint=warn -r .
+      - name: Check hand-maintained Starlark
+        run: |
+          # The source freshness test checks compose_rules.bzl against its generator.
+          find . -path ./.git -prune -o \
+            \( -name '*.bzl' -o -name 'BUILD' -o -name 'BUILD.bazel' -o -name 'MODULE.bazel' \) \
+            ! -path ./compose/compose_rules.bzl -print0 |
+            xargs -0 buildifier --mode=check --lint=warn

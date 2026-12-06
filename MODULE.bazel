@@ -12,7 +12,6 @@ bazel_dep(name = "bazel_skylib", version = "1.8.2")
 # into them, exhaustively covering the spec (drift caught at typify
 # codegen time, not via a hand-mirrored allowlist).
 bazel_dep(name = "rules_jsonschema", version = "0.1.0")
-
 bazel_dep(name = "rules_rust", version = "0.70.0")
 
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
@@ -21,6 +20,7 @@ rust.toolchain(
     versions = ["1.95.0"],
 )
 use_repo(rust, "rust_toolchains")
+
 register_toolchains("@rust_toolchains//:all")
 
 crate = use_extension("@rules_rust//crate_universe:extension.bzl", "crate")
