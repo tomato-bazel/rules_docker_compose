@@ -100,7 +100,8 @@ ComposeSecretInfo = provider(
 # which only emits service/volume/network top-level rules.
 
 def _strip_empty(d):
-    """Drop entries whose value is None / empty list / empty dict.
+    """Drop entries with empty values.
+
     Mirrors strip_empty from rules_jsonschema/runtime:helpers.bzl, kept
     local to avoid pulling in the helper for two call sites."""
     return {k: v for k, v in d.items() if v != None and v != [] and v != {} and v != ""}
@@ -275,9 +276,11 @@ _CONDITION_HEALTHY = "service_healthy"
 _CONDITION_COMPLETED = "service_completed_successfully"
 
 def _compile_depends_on(deps, deps_healthy, deps_completed):
-    """Render `depends_on` in the simple list form when no conditional
-    deps are present, else the extended object form. Compose accepts
-    both; the simple form reads cleaner."""
+    """Render Compose service dependencies.
+
+    Use the simple list form when no conditional dependencies are present
+    and the extended object form otherwise.
+    """
     simple = [d[ComposeServiceInfo].service_name for d in deps]
     healthy = [d[ComposeServiceInfo].service_name for d in deps_healthy]
     completed = [d[ComposeServiceInfo].service_name for d in deps_completed]
@@ -295,8 +298,7 @@ def _compile_depends_on(deps, deps_healthy, deps_completed):
     return out
 
 def _compile_volumes(named_volume_mounts, bind_mounts):
-    """Combine named-volume mounts + bind-mounts into the single
-    compose-spec `volumes:` list form (`"src:target[:mode]"`)."""
+    """Combine named volumes and bind mounts into the Compose volumes list."""
     out = []
     for vol_target, mount in named_volume_mounts.items():
         vol_name = vol_target[ComposeVolumeInfo].volume_name
@@ -369,6 +371,7 @@ def _docker_compose_service_impl(ctx):
         "stdin_open": ctx.attr.stdin_open if ctx.attr.stdin_open else None,
         "tty": ctx.attr.tty if ctx.attr.tty else None,
     }
+
     # Smart-merge compose_extra into the payload (see semantics in the
     # compose_extra section above).
     for k, v in extra.items():
@@ -380,6 +383,7 @@ def _docker_compose_service_impl(ctx):
             payload[k] = merged
         else:
             payload[k] = v
+
     # Drop empty values; the typify-generated Service struct uses
     # `#[serde(skip_serializing_if = "Option::is_none")]` and a present
     # empty list emits a sequence rather than getting elided.
@@ -639,7 +643,6 @@ def _collect_shards(deps):
     networks = {}
     configs = {}
     secrets = {}
-    extra_runfiles = []
 
     # Gather everything reachable through the transitive aspect first
     # (root services list root-only deps; the aspect walks the rest).
@@ -701,11 +704,11 @@ def _collect_shards(deps):
 # contribute their own provider and don't propagate further.
 
 def _bundle_transitive(ts):
-    """Return seven lists of `transitive=` depsets (one per shard category
-    plus runfiles_files) from a list of visited targets that may carry
-    ComposeTransitiveInfo. Entries that aren't Bazel Targets (e.g. string
-    elements from a raw rule's `configs`/`secrets`/`networks` string_list)
-    are silently skipped."""
+    """Collect transitive shard and runfiles depsets from visited targets.
+
+    Skip entries that are not targets, such as string elements from a raw
+    rule's configs, secrets, or networks attributes.
+    """
     services = []
     image_refs = []
     volumes = []
@@ -1111,7 +1114,9 @@ def docker_compose_run(
       service: service definition to base the one-off container on.
       command: command + args to run; if empty, uses the service's
                default entrypoint+command.
-      user / workdir / env: as for `docker_compose_exec`.
+      user: user to run as, as for `docker_compose_exec`.
+      workdir: working directory, as for `docker_compose_exec`.
+      env: environment variables, as for `docker_compose_exec`.
       rm: if True (default), pass `--rm`.
       detach: if True, pass `--detach`.
       no_tty: if True, pass `-T`.

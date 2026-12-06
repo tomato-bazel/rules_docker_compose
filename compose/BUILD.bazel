@@ -32,7 +32,6 @@ bzl_library(
 # produces.
 jsonschema_starlark_codegen(
     name = "compose_rules_gen",
-    schema = "@compose_spec//file:compose-spec.json",
     kinds = [
         (
             "service",
@@ -53,6 +52,7 @@ jsonschema_starlark_codegen(
             "ComposeNetworkInfo",
         ),
     ],
+    schema = "@compose_spec//file:compose-spec.json",
 )
 
 diff_test(
