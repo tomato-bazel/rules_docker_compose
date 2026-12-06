@@ -147,7 +147,6 @@ jobs:
     name: Bazel
     if: >-
       !cancelled() && github.ref == 'refs/heads/ci/roma-qualification'
-    needs: roma
     runs-on: boston-linux-x64-roma-ci
     timeout-minutes: 60
     steps:
@@ -239,38 +238,35 @@ jobs:
             cat "$EVIDENCE_DIR/missing.txt"
             exit 1
           fi
-      - name: Download Roma evidence
-        id: roma_evidence
-        if: ${{ !cancelled() && env.EVIDENCE_DIR != '' }}
-        continue-on-error: true
+  compare:
+    name: Compare Roma and Bazel evidence
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/ci/roma-qualification'
+    needs: [roma, bazel]
+    runs-on: boston-linux-x64-roma-ci
+    timeout-minutes: 10
+    steps:
+      - name: Download evidence from both engines
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: roma-evidence-${{ github.run_attempt }}
-          path: ${{ env.EVIDENCE_DIR }}/roma
+          pattern: '*-evidence-${{ github.run_attempt }}'
+          path: ${{ runner.temp }}/qualification-evidence
       - name: Compare against independent Bazel output
-        if: ${{ !cancelled() && env.EVIDENCE_DIR != '' }}
         env:
-          ROMA_EVIDENCE: ${{ steps.roma_evidence.outcome }}
+          ROMA_EVIDENCE: ${{ runner.temp }}/qualification-evidence/roma-evidence-${{ github.run_attempt }}
+          BAZEL_EVIDENCE: ${{ runner.temp }}/qualification-evidence/bazel-evidence-${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
           echo '### Roma and Bazel artifact comparison' >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$ROMA_EVIDENCE" != success ]]; then
-            echo 'Roma evidence unavailable.' | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          diff -u "$EVIDENCE_DIR/commit.txt" "$EVIDENCE_DIR/roma/commit.txt"
-          if ! diff -u "$EVIDENCE_DIR/artifacts.sha256" "$EVIDENCE_DIR/roma/artifacts.sha256"; then
-            echo 'Artifact hashes differ or expected artifacts are missing.' | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          if [[ -s "$EVIDENCE_DIR/missing.txt" || -s "$EVIDENCE_DIR/roma/missing.txt" ]]; then
-            echo 'At least one lane is missing expected artifacts.' | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          if [[ "$(cat "$EVIDENCE_DIR/result.txt")" != success ||
-                "$(cat "$EVIDENCE_DIR/roma/result.txt")" != success ]]; then
-            echo 'Artifact bytes match. At least one build and test lane failed.' | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+          for evidence in "$ROMA_EVIDENCE" "$BAZEL_EVIDENCE"; do
+            for file in commit.txt artifacts.sha256 missing.txt result.txt; do
+              test -f "$evidence/$file"
+            done
+            test "$(cat "$evidence/commit.txt")" = "$GITHUB_SHA"
+            test ! -s "$evidence/missing.txt"
+            test "$(cat "$evidence/result.txt")" = success
+            test "$(wc -l < "$evidence/artifacts.sha256")" -eq "$(printf '%s\n' "$ARTIFACTS" | awk 'NF { count++ } END { print count }')"
+          done
+          diff -u "$BAZEL_EVIDENCE/artifacts.sha256" "$ROMA_EVIDENCE/artifacts.sha256"
           echo 'All expected artifact bytes match, and both lanes passed.' | tee -a "$GITHUB_STEP_SUMMARY"
