@@ -17,10 +17,10 @@ docker_compose_service = docker_compose_service_raw
 
 docker_compose_network(
     name = "internal",
+    attachable = True,
     driver = "bridge",
     driver_opts = {"com.docker.network.bridge.name": "covnet0"},
     internal = True,
-    attachable = True,
     labels = {"tier": "internal"},
 )
 
@@ -58,18 +58,38 @@ docker_compose_service(
             "GIT_SHA": "abc123",
         },
     }),
-    entrypoint = ["/bin/sh", "-c"],
+    cap_add = [
+        "NET_ADMIN",
+        "SYS_TIME",
+    ],
     command = ["./bin/api --listen :8080"],
+    entrypoint = [
+        "/bin/sh",
+        "-c",
+    ],
+    env_file = [
+        ".env",
+        ".env.local",
+    ],
     environment = {"LOG_LEVEL": "info"},
-    env_file = [".env", ".env.local"],
-    working_dir = "/srv/api",
-    user = "1000:1000",
+    healthcheck = json.encode({
+        "test": [
+            "CMD-SHELL",
+            "curl -fsS http://localhost:8080/healthz || exit 1",
+        ],
+        "interval": "30s",
+        "timeout": "5s",
+        "retries": 5,
+        "start_period": "20s",
+    }),
     hostname = "api-host",
+    # These used to require `extra_config`; with v0.2 codegen they're
+    # first-class typed Bazel attrs derived from the spec.
+    init = True,
     labels = {
         "traefik.enable": "true",
         "traefik.http.routers.api.rule": "Host(`api.example.com`)",
     },
-    profiles = ["dev", "prod"],
     # Networks/volumes are addressed by their *Starlark name* (which
     # becomes the top-level compose key), not by their `name_override`
     # — the override is the runtime resource name, not the lookup key.
@@ -77,25 +97,21 @@ docker_compose_service(
         "internal",
         "external_net",
     ],
-    volumes = ["shared:/srv/shared"],
-    healthcheck = json.encode({
-        "test": ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz || exit 1"],
-        "interval": "30s",
-        "timeout": "5s",
-        "retries": 5,
-        "start_period": "20s",
-    }),
-    # These used to require `extra_config`; with v0.2 codegen they're
-    # first-class typed Bazel attrs derived from the spec.
-    init = True,
+    profiles = [
+        "dev",
+        "prod",
+    ],
     shm_size = "256m",
     stop_grace_period = "1m30s",
-    cap_add = ["NET_ADMIN", "SYS_TIME"],
     sysctls = {"net.core.somaxconn": "1024"},
+    user = "1000:1000",
+    volumes = ["shared:/srv/shared"],
+    working_dir = "/srv/api",
 )
 
 docker_compose(
     name = "stack",
+    out = "compose.yaml",
     project_name = "coverage",
     deps = [
         ":api",
@@ -104,7 +120,6 @@ docker_compose(
         ":internal",
         ":shared",
     ],
-    out = "compose.yaml",
 )
 
 diff_test(

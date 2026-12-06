@@ -33,26 +33,30 @@ docker_compose_volume(name = "cache")
 
 docker_compose_service(
     name = "redis",
-    image = "redis:7",
-    networks = [":appnet"],
-    named_volume_mounts = {":cache": "/data"},
     healthcheck = json.encode({
-        "test": ["CMD", "redis-cli", "ping"],
+        "test": [
+            "CMD",
+            "redis-cli",
+            "ping",
+        ],
         "interval": "10s",
         "retries": 3,
     }),
+    image = "redis:7",
+    named_volume_mounts = {":cache": "/data"},
+    networks = [":appnet"],
 )
 
 docker_compose_service(
     name = "web",
-    image = "nginx:1.27",
-    ports = ["8080:80"],
-    networks = [":appnet"],
-    deps = [":redis"],
-    restart = "unless-stopped",
     environment = {
         "NGINX_HOST": "example.local",
     },
+    image = "nginx:1.27",
+    networks = [":appnet"],
+    ports = ["8080:80"],
+    restart = "unless-stopped",
+    deps = [":redis"],
 )
 
 # OCI image source — a real repo would point this at `oci_pull` or
@@ -64,14 +68,18 @@ filegroup(
 
 docker_compose_service(
     name = "worker",
+    command = [
+        "echo",
+        "hello from worker",
+    ],
+    networks = [":appnet"],
     oci_image = ":fake_alpine_layout",
     oci_repo = "ghcr.io/fastverk/example-worker",
-    command = ["echo", "hello from worker"],
-    networks = [":appnet"],
 )
 
 docker_compose(
     name = "stack",
+    out = "compose.yaml",
     project_name = "smoke",
     # Root services only — `_compose_transitive_aspect` walks each
     # service's `deps`/`networks`/`named_volume_mounts` to discover the
@@ -80,7 +88,6 @@ docker_compose(
         ":web",
         ":worker",
     ],
-    out = "compose.yaml",
 )
 
 docker_compose_up(
@@ -96,27 +103,30 @@ docker_compose_down(
 # `bazel run :redis.shell` -> docker compose -f <yml> exec -T redis redis-cli
 docker_compose_exec(
     name = "redis.shell",
-    project = ":stack",
-    service = "redis",
     command = ["redis-cli"],
     no_tty = True,
+    project = ":stack",
+    service = "redis",
 )
 
 # `bazel run :worker.once -- --extra-arg` -> docker compose -f <yml> run --rm
 # worker echo "smoke run" --extra-arg
 docker_compose_run(
     name = "worker.once",
+    command = [
+        "echo",
+        "smoke run",
+    ],
     project = ":stack",
     service = "worker",
-    command = ["echo", "smoke run"],
 )
 
 # `bazel run :stack.logs -- redis` -> docker compose -f <yml> logs -f redis
 docker_compose_command(
     name = "stack.logs",
+    args = ["-f"],
     project = ":stack",
     subcommand = "logs",
-    args = ["-f"],
 )
 
 # Pins the entire end-to-end output. Refresh the committed

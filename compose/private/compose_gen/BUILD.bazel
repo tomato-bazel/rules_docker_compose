@@ -12,6 +12,7 @@ exports_files(["Cargo.toml"])
 # and decoding rejects keys the spec doesn't declare.
 jsonschema_rust_library(
     name = "compose_types",
+    regress = "@compose_crates//:regress",
     schema = "@compose_spec//file:compose-spec.json",
     # Thread our own crate repo's serde/serde_json/regress through the
     # generated library so the Service / Volume / Network trait impls
@@ -19,7 +20,6 @@ jsonschema_rust_library(
     # See @rules_jsonschema//rust:defs.bzl for the rationale.
     serde = "@compose_crates//:serde",
     serde_json = "@compose_crates//:serde_json",
-    regress = "@compose_crates//:regress",
 )
 
 rust_binary(
