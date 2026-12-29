@@ -45,4 +45,4 @@ use_repo(compose_spec, "compose_spec")
 
 # Dev-only: smoke example wiring + stardoc.
 bazel_dep(name = "rules_shell", version = "0.6.1", dev_dependency = True)
-bazel_dep(name = "stardoc", version = "0.7.2", dev_dependency = True)
+bazel_dep(name = "rules_readme", version = "0.0.5", dev_dependency = True)

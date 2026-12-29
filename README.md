@@ -1,3 +1,4 @@
+<!-- Generated from //docs:README.md.tmpl. Edit that file, then: bazel run //docs:module_readme.write -->
 # rules_docker_compose
 
 Bazel rules that build a Docker Compose project from typed
@@ -12,7 +13,7 @@ fields. Drift is impossible by construction:
   [`compose-spec/compose-spec`](https://github.com/compose-spec/compose-spec)
   at a commit + sha256 pinned in
   [`compose/private/extensions.bzl`](compose/private/extensions.bzl).
-- [`rules_jsonschema`](https://github.com/fastverk/rules_jsonschema)'s
+- [`rules_jsonschema`](https://github.com/tomato-bazel/rules_jsonschema)'s
   `jsonschema_rust_library` emits a Rust library (`compose_types`) of typed
   bindings from that schema via [`typify`](https://crates.io/crates/typify).
 - The same repo's `jsonschema_starlark_codegen` emits
@@ -26,7 +27,7 @@ The hand-written part of the repo is small and scoped to things the
 schema can't describe: graph aggregation, OCI digest resolution,
 and `bazel run` wrappers around `docker compose`. Both codegen
 passes go through rules_jsonschema's plugin contract — see that
-repo's [`plugin_contract.md`](https://github.com/fastverk/rules_jsonschema/blob/main/jsonschema/plugin_contract.md)
+repo's [`plugin_contract.md`](https://github.com/tomato-bazel/rules_jsonschema/blob/main/jsonschema/plugin_contract.md)
 if you want to swap a plugin for one of your own.
 
 ## What ships
@@ -50,17 +51,17 @@ are stardoc-generated, committed to source, and diff_tested.
 
 ## Install
 
-`.bazelrc`:
+Add the registry to `.bazelrc`. Bazel asks registries in order, so keep it first:
 
 ```
-common --registry=https://registry.fastverk.com/
+common --registry=https://registry.tbzl.dev/
 common --registry=https://bcr.bazel.build/
 ```
 
-`MODULE.bazel`:
+Then in `MODULE.bazel`:
 
-```python
-bazel_dep(name = "rules_docker_compose", version = "0.1.0")
+```starlark
+bazel_dep(name = "rules_docker_compose", version = "0.2.6")
 ```
 
 `rules_jsonschema`, `rules_rust`, and a Rust toolchain are pulled in
@@ -215,7 +216,7 @@ bazel test //...
 ```
 
 Both update targets are
-[`write_source_files`](https://github.com/fastverk/rules_jsonschema/blob/main/util/write_source_files.bzl)
+[`write_source_files`](https://github.com/tomato-bazel/rules_jsonschema/blob/main/util/write_source_files.bzl)
 instances — pure Starlark, no hand-written shell scripts.
 
 The schema itself is never copied into this repo — Bazel fetches it
