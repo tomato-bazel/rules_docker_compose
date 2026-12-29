@@ -4,6 +4,19 @@ All notable changes to rules_docker_compose. The format is loosely
 [Keep a Changelog](https://keepachangelog.com/) — version headers
 mirror the published bazel-registry entries.
 
+## 0.2.6 — file paths through `${WORKSPACE_DIR}`
+
+- File paths that come from labels (configs, secrets, `env_file`, sources of bind mounts) are written as `${WORKSPACE_DIR}/...`, so they no longer depend on the working directory. Replaces the copy from 0.2.5.
+- Migration: relative paths written as strings in `compose_extra` need the `${WORKSPACE_DIR}/` prefix.
+
+## 0.2.5 — file paths resolve from the workspace
+
+- The wrappers copied the rendered file into the workspace before calling Compose, because Compose resolves paths relative to that file.
+
+## 0.2.4 — `exec`, `run` and command wrappers
+
+- New macros `docker_compose_exec`, `docker_compose_run` and `docker_compose_command`, all for `bazel run`.
+
 ## 0.2.3 — CI + CHANGELOG infrastructure
 
 - `.github/workflows/ci.yml`: `bazel test //...` on ubuntu +

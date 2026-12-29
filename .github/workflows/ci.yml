@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -24,6 +23,9 @@ env:
   BAZEL_REGISTRY: https://bcr.bazel.build
 
 jobs:
+  rules:
+    uses: tomato-bazel/setup-tbzl/.github/workflows/rules-ci.yml@v1
+
   roma:
     name: Roma
     if: >-
@@ -150,36 +152,14 @@ jobs:
             cat "$EVIDENCE_DIR/missing.txt"
             exit 1
           fi
-  bazel:
-    name: bazel test //...
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "macos-latest"]') || fromJSON('["macos-latest"]') }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: bazel-contrib/setup-bazel@bbf8fe8b219f642c7f8bc673215f28eb1d9dec51
-        with:
-          bazelisk-cache: true
-          disk-cache: ${{ github.workflow }}-${{ matrix.os }}
-          repository-cache: true
-      - run: bazel test --registry="$TOMATO_BAZEL_REGISTRY" --registry="$BAZEL_REGISTRY" --test_output=errors //...
 
-  buildifier:
-    name: buildifier lint
+  gate:
+    name: rules gate
+    if: always()
+    needs: [rules, roma]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Install Buildifier
-        run: |
-          curl -fsSL -o /usr/local/bin/buildifier \
-            https://github.com/bazelbuild/buildtools/releases/download/v7.3.1/buildifier-linux-amd64
-          chmod +x /usr/local/bin/buildifier
-      - name: Check hand-maintained Starlark
-        run: |
-          # The source freshness test checks compose_rules.bzl against its generator.
-          find . -path ./.git -prune -o \
-            \( -name '*.bzl' -o -name 'BUILD' -o -name 'BUILD.bazel' -o -name 'MODULE.bazel' \) \
-            ! -path ./compose/compose_rules.bzl -print0 |
-            xargs -0 buildifier --mode=check --lint=warn
+      - uses: tomato-bazel/setup-tbzl/gate@v1
+        with:
+          needs: ${{ toJSON(needs) }}
+          may-skip: roma
